@@ -3,7 +3,8 @@ const net = require('net');
 const { WebSocketServer } = require('ws');
 
 const PORT = process.env.PORT || 8080;
-const UUID = (process.env.UUID || 'b831381d-6324-4d53-ad4f-8cda48b30811').toLowerCase();
+const UUID = (process.env.UUID || '').toLowerCase();
+const SUB_TOKEN = process.env.SUB_TOKEN || '';
 
 function buildSub() {
   const nodes = [];
@@ -20,7 +21,12 @@ function buildSub() {
 
 const server = http.createServer((req, res) => {
   if (req.url === '/') { res.writeHead(200, {'Content-Type':'text/plain'}); res.end('ok'); }
-  else if (req.url === '/sub') { res.writeHead(200, {'Content-Type':'text/plain'}); res.end(buildSub()); }
+  else if (req.url.startsWith('/sub')) {
+    const u = new URL(req.url, 'http://x');
+    const token = u.searchParams.get('token') || u.pathname.split('/')[2] || '';
+    if (!SUB_TOKEN || token !== SUB_TOKEN) { res.writeHead(404); res.end('not found'); return; }
+    res.writeHead(200, {'Content-Type':'text/plain'}); res.end(buildSub());
+  }
   else { res.writeHead(404); res.end('not found'); }
 });
 
